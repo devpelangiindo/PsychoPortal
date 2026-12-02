@@ -17,6 +17,7 @@ const OnsiteAssessments = lazy(() =>
   })),
 );
 const OnsiteRegistration = lazy(() => import("@/pages/onsite-registration"));
+const PsychotherapyRegistration = lazy(() => import("@/pages/onsite-registration").then((module) => ({ default: module.PsychotherapyRegistration })));
 const LegacyPsychologyToolsRedirect = lazy(
   () => import("@/pages/legacy-psychology-tools-redirect"),
 );
@@ -67,8 +68,9 @@ const AdminOnsiteAssessments = lazy(
   () => import("@/pages/admin-onsite-assessments"),
 );
 const AdminOnsiteRegistrations = lazy(
-  () => import("@/pages/admin-onsite-registrations"),
+  () => import("@/pages/admin-onsite-registrations").then((module) => ({ default: () => module.default({ mode: "onsite" }) })),
 );
+const AdminTherapyRegistrations = lazy(() => import("@/pages/admin-onsite-registrations").then((module) => ({ default: module.TherapyRegistrations })));
 const AdminPsychologyTestTools = lazy(
   () => import("@/pages/admin-psychology-test-tools"),
 );
@@ -131,6 +133,7 @@ function Router() {
         {/* Public routes - always available */}
         <Route path="/assessments/online" component={Assessments} />
         <Route path="/assessments/onsite/daftar" component={OnsiteRegistration} />
+        <Route path="/psychotherapy/registration" component={PsychotherapyRegistration} />
         <Route path="/assessments/onsite" component={OnsiteAssessments} />
         <Route
           path="/assessments/alat-tes"
@@ -245,6 +248,10 @@ function Router() {
         <Route
           path="/admin/onsite-registrations"
           component={AdminOnsiteRegistrations}
+        />
+        <Route
+          path="/admin/therapy-registrations"
+          component={AdminTherapyRegistrations}
         />
         <Route
           path="/admin/psychology-test-tools"

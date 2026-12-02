@@ -6,6 +6,7 @@ import { Link, useRoute } from "wouter";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { getAsesmenPlatformHref } from "@/lib/platform-links";
 
 type TherapyCategory = {
   id?: number;
@@ -499,6 +500,11 @@ function PsychotherapyDetail({ category }: { category: TherapyCategory }) {
             </article>
           ))}
         </div>
+        <section className="mt-10 flex justify-center py-2" aria-label="Pendaftaran hipnoterapi">
+          <a href={`${getAsesmenPlatformHref().replace(/\/$/, "")}/psychotherapy/registration`} className="inline-flex items-center justify-center rounded-xl border border-emerald-300 bg-white px-8 py-4 text-base font-bold text-emerald-800 shadow-sm transition hover:border-emerald-600 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
+            Daftar Hipnoterapi
+          </a>
+        </section>
         <section className="mt-10 flex flex-col items-start justify-between gap-6 rounded-3xl bg-gradient-to-r from-[#1B4332] to-[#2D6A4F] p-7 text-white sm:flex-row sm:items-center sm:p-9">
           <div>
             <h2 className="text-2xl font-extrabold">Butuh bantuan memilih pendekatan?</h2>

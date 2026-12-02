@@ -736,6 +736,17 @@ async function ensureOnsiteAssessmentInfrastructure() {
       created_at timestamp NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS onsite_assessment_registrations_created_idx ON onsite_assessment_registrations(created_at DESC, id DESC);
+    CREATE TABLE IF NOT EXISTS psychotherapy_registrations (
+      id serial PRIMARY KEY,
+      full_name varchar(200) NOT NULL,
+      client_category varchar(20) NOT NULL CHECK (client_category IN ('child','adult')),
+      email varchar(254) NOT NULL,
+      whatsapp varchar(30) NOT NULL,
+      form_data jsonb NOT NULL,
+      signature_data text NOT NULL,
+      created_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS psychotherapy_registrations_created_idx ON psychotherapy_registrations(created_at DESC, id DESC);
   `);
   for (const service of DEFAULT_ONSITE_ASSESSMENT_SERVICES) {
     await pool.query(
@@ -1358,7 +1369,8 @@ const onsiteAssessmentServiceSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-const onsiteAssessmentRegistrationSchema = z.object({
+const psychotherapyPurpose = "Hipnoterapi (Biaya ± Rp. 500.000,- / Durasi ± 2-3 jam)";
+const onsiteAssessmentRegistrationFields = z.object({
   fullName: z.string().trim().min(2).max(200),
   preferredName: z.string().trim().min(1).max(100),
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -1376,7 +1388,6 @@ const onsiteAssessmentRegistrationSchema = z.object({
     "Asesmen Lengkap SMA (Biaya ± Rp. 600.000,- / Durasi ± 3-4 jam)",
     "Asesmen Kerja (Biaya ± Rp. 800.000,- s/d Rp. 1.500.000,- sesuai tingkat jabatan / Durasi ± 3-5 jam)",
     "Surat Keterangan Sehat Mental Psikologi (Biaya ± Rp. 150.000,- / Durasi ± 1 jam)",
-    "Hipnoterapi (Biaya ± Rp. 500.000,- / Durasi ± 2-3 jam)",
   ]),
   purposeDetails: z.string().trim().min(2).max(3000),
   location: z.enum(["Bantul", "Colombo"]),
@@ -1412,7 +1423,9 @@ const onsiteAssessmentRegistrationSchema = z.object({
     "Saya/yang saya wakili telah mendapatkan rujukan dari dokter bahwa saya dapat menerima tindakan/terapi psikologi klinis",
   ])).length(2),
   signature: z.string().max(700_000).regex(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/),
-}).superRefine((data, ctx) => {
+});
+
+const validateAssessmentRegistration = (data: any, ctx: any) => {
   if (new Set(data.medicalDeclarations).size !== 2) {
     ctx.addIssue({ code: "custom", path: ["medicalDeclarations"], message: "Kedua persetujuan medis wajib dicentang" });
   }
@@ -1433,7 +1446,13 @@ const onsiteAssessmentRegistrationSchema = z.object({
     if (!data.maritalStatus) ctx.addIssue({ code: "custom", path: ["maritalStatus"], message: "Status pernikahan wajib diisi" });
     if (!data.adultConcern.trim()) ctx.addIssue({ code: "custom", path: ["adultConcern"], message: "Keluhan awal wajib diisi" });
   }
-});
+};
+
+const onsiteAssessmentRegistrationSchema = onsiteAssessmentRegistrationFields.superRefine(validateAssessmentRegistration);
+const psychotherapyRegistrationSchema = onsiteAssessmentRegistrationFields
+  .omit({ assessmentPurpose: true })
+  .extend({ assessmentPurpose: z.literal(psychotherapyPurpose) })
+  .superRefine(validateAssessmentRegistration);
 
 const psychologyTestToolSchema = z.object({
   category: z.enum(["kognitif", "perkembangan", "klinis", "inventori-kepribadian"]),
@@ -8272,6 +8291,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ message: 'Pendaftaran gagal disimpan. Silakan coba kembali.' });
     }
   });
+  app.post('/api/psychotherapy-registrations', async (req, res) => {
+    const parsed = psychotherapyRegistrationSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: 'Data pendaftaran psikoterapi tidak lengkap atau tidak valid', errors: parsed.error.flatten() });
+    const data = parsed.data;
+    const actualAge = calculateAgeAtDate(data.birthDate, getJakartaDateString());
+    if (actualAge === null) return res.status(400).json({ message: 'Tanggal lahir tidak valid' });
+    const { signature, age: _submittedAge, ...formData } = data;
+    const storedData = { ...formData, age: actualAge };
+    try {
+      const result = await pool.query(
+        `INSERT INTO psychotherapy_registrations (full_name,client_category,email,whatsapp,form_data,signature_data)
+         VALUES ($1,$2,$3,$4,$5::jsonb,$6) RETURNING id,created_at AS "createdAt"`,
+        [data.fullName, data.clientCategory, data.email, data.whatsapp, JSON.stringify(storedData), signature],
+      );
+      return res.status(201).json({ success: true, ...result.rows[0] });
+    } catch (error) {
+      console.error('Error saving psychotherapy registration:', error);
+      return res.status(500).json({ message: 'Pendaftaran psikoterapi gagal disimpan. Silakan coba kembali.' });
+    }
+  });
   app.get('/api/admin/onsite-assessment-registrations', isAuthenticated, async (req: any, res) => {
     if (!['admin', 'psychologist', 'cso', 'internal'].includes(req.user?.role)) return res.status(403).json({ message: 'Akses hanya untuk admin, psikolog, dan CSO.' });
     try {
@@ -8283,6 +8322,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching onsite assessment registrations:', error);
       return res.status(500).json({ message: 'Gagal memuat pendaftaran asesmen onsite' });
+    }
+  });
+  app.get('/api/admin/psychotherapy-registrations', isAuthenticated, async (req: any, res) => {
+    if (!['admin', 'cso', 'internal'].includes(req.user?.role)) return res.status(403).json({ message: 'Akses hanya untuk admin super dan CSO.' });
+    try {
+      const result = await pool.query(`SELECT id,full_name AS "fullName",client_category AS "clientCategory",email,whatsapp,
+        form_data AS "formData",signature_data AS "signatureData",created_at AS "createdAt"
+        FROM psychotherapy_registrations ORDER BY created_at DESC,id DESC`);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json(result.rows);
+    } catch (error) {
+      console.error('Error fetching psychotherapy registrations:', error);
+      return res.status(500).json({ message: 'Gagal memuat pendaftaran hipnoterapi' });
     }
   });
   app.get('/api/admin/onsite-assessments', isAuthenticated, isAdmin, async (_req, res) => {

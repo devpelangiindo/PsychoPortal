@@ -387,6 +387,19 @@ export default function AdminDashboard({ mode = "admin" }: { mode?: "admin" | "c
               </CardContent>
             </Card>
           )}
+          {isCsoMode && (
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><HeartHandshake className="w-5 h-5 text-teal-700" />Kelola Terapi</CardTitle>
+                <CardDescription>Lihat formulir pendaftaran Hipnoterapi yang dikirim klien.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Link href="/admin/therapy-registrations">
+                  <Button className="w-full bg-teal-700 hover:bg-teal-800">Pendaftaran Hipnoterapi</Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
           {!isCsoMode && (
           <Card className="hover:shadow-lg transition-shadow cursor-pointer">
             <CardHeader>

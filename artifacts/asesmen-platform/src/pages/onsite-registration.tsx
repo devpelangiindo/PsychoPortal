@@ -18,8 +18,8 @@ const assessmentOptions = [
   "Asesmen Lengkap SMA (Biaya ± Rp. 600.000,- / Durasi ± 3-4 jam)",
   "Asesmen Kerja (Biaya ± Rp. 800.000,- s/d Rp. 1.500.000,- sesuai tingkat jabatan / Durasi ± 3-5 jam)",
   "Surat Keterangan Sehat Mental Psikologi (Biaya ± Rp. 150.000,- / Durasi ± 1 jam)",
-  "Hipnoterapi (Biaya ± Rp. 500.000,- / Durasi ± 2-3 jam)",
 ];
+const psychotherapyPurpose = "Hipnoterapi (Biaya ± Rp. 500.000,- / Durasi ± 2-3 jam)";
 
 const religions = ["Budha", "Hindu", "Islam", "Katolik", "Khonghucu", "Kristen", "Aliran Kepercayaan"];
 const medicalDeclarations = [
@@ -147,7 +147,11 @@ function SignaturePad({ value, onChange }: { value: string; onChange: (value: st
   </div>;
 }
 
-export default function OnsiteRegistration() {
+function RegistrationForm({ mode }: { mode: "assessment" | "therapy" }) {
+  const isTherapy = mode === "therapy";
+  const purposeOptions = isTherapy ? [psychotherapyPurpose] : assessmentOptions;
+  const pageTitle = isTherapy ? "Formulir Pendaftaran Psikoterapi" : "Formulir Pendaftaran Layanan Psikologi";
+  const endpoint = isTherapy ? "/api/psychotherapy-registrations" : "/api/onsite-assessment-registrations";
   const { toast } = useToast();
   const [form, setForm] = useState<RegistrationForm>(initialForm);
   const [signature, setSignature] = useState("");
@@ -172,7 +176,7 @@ export default function OnsiteRegistration() {
     }
     setSubmitting(true);
     try {
-      await apiRequest("POST", "/api/onsite-assessment-registrations", { ...form, age: Number(age), signature });
+      await apiRequest("POST", endpoint, { ...form, age: Number(age), signature });
       setSubmitted(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
@@ -190,7 +194,7 @@ export default function OnsiteRegistration() {
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
       <Link href="/assessments/onsite" className="mb-6 inline-flex items-center text-sm font-semibold text-emerald-800 hover:text-emerald-600"><ArrowLeft className="mr-2 h-4 w-4"/>Kembali ke Asesmen Onsite</Link>
       {submitted ? <Card className="border-emerald-200 shadow-lg"><CardContent className="p-8 text-center sm:p-12"><CheckCircle2 className="mx-auto h-16 w-16 text-emerald-600"/><h1 className="mt-5 text-3xl font-bold text-neutral-900">Pendaftaran berhasil dikirim</h1><p className="mx-auto mt-3 max-w-xl leading-7 text-neutral-600">Terima kasih, {form.preferredName || form.fullName}. Tim Pelangi Indonesia akan meninjau data pendaftaran Anda.</p><Button asChild className="mt-7 bg-emerald-700 hover:bg-emerald-800"><Link href="/assessments/onsite">Kembali ke Asesmen Onsite</Link></Button></CardContent></Card> : <>
-        <div className="mb-7 rounded-3xl bg-gradient-to-r from-emerald-800 to-green-600 p-7 text-white shadow-lg sm:p-9"><div className="flex items-center gap-3"><PenLine className="h-8 w-8"/><p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-100">Pendaftaran layanan</p></div><h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">Formulir Pendaftaran Layanan Psikologi</h1><p className="mt-3 max-w-2xl leading-7 text-emerald-50">Isilah formulir dengan saksama untuk pendaftaran. Tanda bintang (*) menunjukkan pertanyaan wajib.</p></div>
+        <div className="mb-7 rounded-3xl bg-gradient-to-r from-emerald-800 to-green-600 p-7 text-white shadow-lg sm:p-9"><div className="flex items-center gap-3"><PenLine className="h-8 w-8"/><p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-100">Pendaftaran layanan</p></div><h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">{pageTitle}</h1><p className="mt-3 max-w-2xl leading-7 text-emerald-50">Isilah formulir dengan saksama untuk pendaftaran. Tanda bintang (*) menunjukkan pertanyaan wajib.</p></div>
 
         <form onSubmit={submit} className="space-y-6">
           <Card><CardContent className="space-y-6 p-5 sm:p-8">
@@ -209,7 +213,7 @@ export default function OnsiteRegistration() {
             </section>
 
             <section className="space-y-5"><h2 className="border-b pb-3 text-xl font-bold text-neutral-900">Rencana Pemeriksaan</h2>
-              <FormField label="Tujuan Pemeriksaan" required><select required className={inputClass} value={form.assessmentPurpose} onChange={e=>update("assessmentPurpose",e.target.value)}><option value="">Pilih tujuan pemeriksaan</option>{assessmentOptions.map(item=><option key={item}>{item}</option>)}</select></FormField>
+              <FormField label={isTherapy ? "Tujuan Psikoterapi" : "Tujuan Pemeriksaan"} required><select required className={inputClass} value={form.assessmentPurpose} onChange={e=>update("assessmentPurpose",e.target.value)}><option value="">{isTherapy ? "Pilih layanan psikoterapi" : "Pilih tujuan pemeriksaan"}</option>{purposeOptions.map(item=><option key={item}>{item}</option>)}</select></FormField>
               <FormField label="Rincian Tujuan Pemeriksaan" required><Textarea required rows={4} value={form.purposeDetails} onChange={e=>update("purposeDetails",e.target.value)} maxLength={3000} placeholder="Jelaskan tujuan atau kebutuhan pemeriksaan."/></FormField>
               <div className="grid gap-5 sm:grid-cols-2">
                 <FormField label="Lokasi Pelaksanaan" required><select required className={inputClass} value={form.location} onChange={e=>update("location",e.target.value)}><option value="">Pilih lokasi</option><option>Bantul</option><option>Colombo</option></select></FormField>
@@ -260,4 +264,12 @@ export default function OnsiteRegistration() {
     </main>
     <Footer />
   </div>;
+}
+
+export default function OnsiteRegistration() {
+  return <RegistrationForm mode="assessment" />;
+}
+
+export function PsychotherapyRegistration() {
+  return <RegistrationForm mode="therapy" />;
 }
