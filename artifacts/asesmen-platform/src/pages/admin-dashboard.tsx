@@ -374,6 +374,19 @@ export default function AdminDashboard({ mode = "admin" }: { mode?: "admin" | "c
 
         {/* Quick Actions */}
         <div className={`grid grid-cols-1 ${isCsoMode ? "md:grid-cols-3" : "md:grid-cols-3 lg:grid-cols-6"} gap-6`}>
+          {isCsoMode && (
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Building2 className="w-5 h-5 text-sky-700" />Asesmen Onsite</CardTitle>
+                <CardDescription>Lihat formulir pendaftaran asesmen onsite yang dikirim klien.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Link href="/admin/onsite-registrations">
+                  <Button className="w-full bg-sky-700 hover:bg-sky-800">Lihat Pendaftaran</Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
           {!isCsoMode && (
           <Card className="hover:shadow-lg transition-shadow cursor-pointer">
             <CardHeader>

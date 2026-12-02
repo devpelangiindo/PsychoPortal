@@ -1365,7 +1365,7 @@ const onsiteAssessmentRegistrationSchema = z.object({
   gender: z.enum(["Laki-laki", "Perempuan"]),
   address: z.string().trim().min(5).max(1000),
   email: z.string().trim().email().max(254),
-  whatsapp: z.string().trim().min(8).max(30),
+  whatsapp: z.string().trim().regex(/^\d+$/, "Nomor telepon hanya boleh berisi angka").min(8).max(30),
   occupation: z.string().trim().max(200).default(""),
   religion: z.enum(["Budha", "Hindu", "Islam", "Katolik", "Khonghucu", "Kristen", "Aliran Kepercayaan"]),
   assessmentPurpose: z.enum([
@@ -1384,13 +1384,13 @@ const onsiteAssessmentRegistrationSchema = z.object({
   clientCategory: z.enum(["child", "adult"]),
   fatherName: z.string().trim().max(200).default(""),
   fatherOccupation: z.string().trim().max(200).default(""),
-  fatherWhatsapp: z.string().trim().max(30).default(""),
+  fatherWhatsapp: z.string().trim().regex(/^\d*$/, "Nomor telepon hanya boleh berisi angka").max(30).default(""),
   motherName: z.string().trim().max(200).default(""),
   motherOccupation: z.string().trim().max(200).default(""),
-  motherWhatsapp: z.string().trim().max(30).default(""),
+  motherWhatsapp: z.string().trim().regex(/^\d*$/, "Nomor telepon hanya boleh berisi angka").max(30).default(""),
   guardianName: z.string().trim().max(200).default(""),
   guardianOccupation: z.string().trim().max(200).default(""),
-  guardianWhatsapp: z.string().trim().max(30).default(""),
+  guardianWhatsapp: z.string().trim().regex(/^\d*$/, "Nomor telepon hanya boleh berisi angka").max(30).default(""),
   guardianRelationship: z.string().trim().max(100).default(""),
   birthHistory: z.string().trim().max(3000).default(""),
   birthAgeMonths: z.string().trim().max(10).default(""),
@@ -1404,15 +1404,18 @@ const onsiteAssessmentRegistrationSchema = z.object({
   previousPsychologySupport: z.string().trim().max(3000).default(""),
   consentName: z.string().trim().min(2).max(200),
   consentAddress: z.string().trim().min(5).max(1000),
-  consentWhatsapp: z.string().trim().min(8).max(30),
+  consentWhatsapp: z.string().trim().regex(/^\d+$/, "Nomor telepon hanya boleh berisi angka").min(8).max(30),
   consentAge: z.string().regex(/^\d{1,3}$/),
   age: z.number().int().min(0).max(120),
   medicalDeclarations: z.array(z.enum([
     "Saya/yang saya wakili tidak memiliki penyakit medis yang gawat",
     "Saya/yang saya wakili telah mendapatkan rujukan dari dokter bahwa saya dapat menerima tindakan/terapi psikologi klinis",
-  ])).min(1).max(2),
+  ])).length(2),
   signature: z.string().max(700_000).regex(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/),
 }).superRefine((data, ctx) => {
+  if (new Set(data.medicalDeclarations).size !== 2) {
+    ctx.addIssue({ code: "custom", path: ["medicalDeclarations"], message: "Kedua persetujuan medis wajib dicentang" });
+  }
   const actualAge = calculateAgeAtDate(data.birthDate, getJakartaDateString());
   const [birthYear, birthMonth, birthDay] = data.birthDate.split("-").map(Number);
   const parsedBirthDate = new Date(Date.UTC(birthYear, birthMonth - 1, birthDay));
@@ -8270,7 +8273,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   app.get('/api/admin/onsite-assessment-registrations', isAuthenticated, async (req: any, res) => {
-    if (req.user?.role !== 'admin' && req.user?.role !== 'psychologist') return res.status(403).json({ message: 'Akses hanya untuk admin dan psikolog.' });
+    if (!['admin', 'psychologist', 'cso', 'internal'].includes(req.user?.role)) return res.status(403).json({ message: 'Akses hanya untuk admin, psikolog, dan CSO.' });
     try {
       const result = await pool.query(`SELECT id,full_name AS "fullName",client_category AS "clientCategory",email,whatsapp,
         form_data AS "formData",signature_data AS "signatureData",created_at AS "createdAt"
