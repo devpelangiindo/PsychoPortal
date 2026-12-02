@@ -382,6 +382,19 @@ function InformationPage({
             </div>
           </section>
         )}
+        {title === "Asesmen Onsite" && (
+          <section className="mt-4 border-t border-neutral-200 py-8" aria-label="Pendaftaran asesmen onsite">
+            <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-white px-5 py-6 shadow-sm sm:flex-row sm:px-8">
+              <div>
+                <h2 className="text-lg font-bold text-neutral-900">Siap mendaftar asesmen?</h2>
+                <p className="mt-1 text-sm text-neutral-600">Isi formulir pendaftaran layanan psikologi tanpa perlu masuk ke akun.</p>
+              </div>
+              <Button asChild className="w-full shrink-0 bg-emerald-700 font-semibold hover:bg-emerald-800 sm:w-auto">
+                <Link href="/assessments/onsite/daftar">Isi Formulir Pendaftaran</Link>
+              </Button>
+            </div>
+          </section>
+        )}
       </main>
       <Footer />
     </div>

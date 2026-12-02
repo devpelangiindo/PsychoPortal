@@ -725,6 +725,17 @@ async function ensureOnsiteAssessmentInfrastructure() {
     ALTER TABLE onsite_assessment_services ADD COLUMN IF NOT EXISTS result_text text;
     ALTER TABLE onsite_assessment_services ADD COLUMN IF NOT EXISTS target_text text;
     CREATE INDEX IF NOT EXISTS onsite_assessment_services_catalog_idx ON onsite_assessment_services(is_active, sort_order, id);
+    CREATE TABLE IF NOT EXISTS onsite_assessment_registrations (
+      id serial PRIMARY KEY,
+      full_name varchar(200) NOT NULL,
+      client_category varchar(20) NOT NULL CHECK (client_category IN ('child','adult')),
+      email varchar(254) NOT NULL,
+      whatsapp varchar(30) NOT NULL,
+      form_data jsonb NOT NULL,
+      signature_data text NOT NULL,
+      created_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS onsite_assessment_registrations_created_idx ON onsite_assessment_registrations(created_at DESC, id DESC);
   `);
   for (const service of DEFAULT_ONSITE_ASSESSMENT_SERVICES) {
     await pool.query(
@@ -1345,6 +1356,80 @@ const onsiteAssessmentServiceSchema = z.object({
   price: z.coerce.number().int().min(0).max(999999999),
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
   isActive: z.boolean().default(true),
+});
+
+const onsiteAssessmentRegistrationSchema = z.object({
+  fullName: z.string().trim().min(2).max(200),
+  preferredName: z.string().trim().min(1).max(100),
+  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  gender: z.enum(["Laki-laki", "Perempuan"]),
+  address: z.string().trim().min(5).max(1000),
+  email: z.string().trim().email().max(254),
+  whatsapp: z.string().trim().min(8).max(30),
+  occupation: z.string().trim().max(200).default(""),
+  religion: z.enum(["Budha", "Hindu", "Islam", "Katolik", "Khonghucu", "Kristen", "Aliran Kepercayaan"]),
+  assessmentPurpose: z.enum([
+    "Asesmen Tumbuh Kembang (Biaya ± Rp. 450.000,- / Durasi ± 2.5 jam)",
+    "Asesmen Kesiapan Masuk SD untuk usia minimal 6 tahun ke atas (Biaya ± Rp. 450.000,- / Durasi ± 2.5 jam)",
+    "Asesmen Lengkap SD (Biaya ± Rp. 500.000,- / Durasi ± 3-4 jam)",
+    "Asesmen Lengkap SMP (Biaya ± Rp. 500.000,- / Durasi ± 3-4 jam)",
+    "Asesmen Lengkap SMA (Biaya ± Rp. 600.000,- / Durasi ± 3-4 jam)",
+    "Asesmen Kerja (Biaya ± Rp. 800.000,- s/d Rp. 1.500.000,- sesuai tingkat jabatan / Durasi ± 3-5 jam)",
+    "Surat Keterangan Sehat Mental Psikologi (Biaya ± Rp. 150.000,- / Durasi ± 1 jam)",
+    "Hipnoterapi (Biaya ± Rp. 500.000,- / Durasi ± 2-3 jam)",
+  ]),
+  purposeDetails: z.string().trim().min(2).max(3000),
+  location: z.enum(["Bantul", "Colombo"]),
+  firstVisit: z.enum(["Ya", "Tidak"]),
+  clientCategory: z.enum(["child", "adult"]),
+  fatherName: z.string().trim().max(200).default(""),
+  fatherOccupation: z.string().trim().max(200).default(""),
+  fatherWhatsapp: z.string().trim().max(30).default(""),
+  motherName: z.string().trim().max(200).default(""),
+  motherOccupation: z.string().trim().max(200).default(""),
+  motherWhatsapp: z.string().trim().max(30).default(""),
+  guardianName: z.string().trim().max(200).default(""),
+  guardianOccupation: z.string().trim().max(200).default(""),
+  guardianWhatsapp: z.string().trim().max(30).default(""),
+  guardianRelationship: z.string().trim().max(100).default(""),
+  birthHistory: z.string().trim().max(3000).default(""),
+  birthAgeMonths: z.string().trim().max(10).default(""),
+  birthWeightKg: z.string().trim().max(10).default(""),
+  birthLengthCm: z.string().trim().max(10).default(""),
+  childConcern: z.string().trim().max(3000).default(""),
+  childPreviousDiagnosis: z.string().trim().max(3000).default(""),
+  maritalStatus: z.enum(["Menikah", "Belum Menikah", "Janda/Duda"]).or(z.literal("")).default(""),
+  adultConcern: z.string().trim().max(3000).default(""),
+  adultPreviousDiagnosis: z.string().trim().max(3000).default(""),
+  previousPsychologySupport: z.string().trim().max(3000).default(""),
+  consentName: z.string().trim().min(2).max(200),
+  consentAddress: z.string().trim().min(5).max(1000),
+  consentWhatsapp: z.string().trim().min(8).max(30),
+  consentAge: z.string().regex(/^\d{1,3}$/),
+  age: z.number().int().min(0).max(120),
+  medicalDeclarations: z.array(z.enum([
+    "Saya/yang saya wakili tidak memiliki penyakit medis yang gawat",
+    "Saya/yang saya wakili telah mendapatkan rujukan dari dokter bahwa saya dapat menerima tindakan/terapi psikologi klinis",
+  ])).min(1).max(2),
+  signature: z.string().max(700_000).regex(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/),
+}).superRefine((data, ctx) => {
+  const actualAge = calculateAgeAtDate(data.birthDate, getJakartaDateString());
+  const [birthYear, birthMonth, birthDay] = data.birthDate.split("-").map(Number);
+  const parsedBirthDate = new Date(Date.UTC(birthYear, birthMonth - 1, birthDay));
+  const isValidBirthDate = parsedBirthDate.getUTCFullYear() === birthYear && parsedBirthDate.getUTCMonth() === birthMonth - 1 && parsedBirthDate.getUTCDate() === birthDay;
+  if (actualAge === null || !isValidBirthDate) ctx.addIssue({ code: "custom", path: ["birthDate"], message: "Tanggal lahir tidak valid" });
+  if (actualAge !== null && ((actualAge < 17 && data.clientCategory !== "child") || (actualAge >= 17 && data.clientCategory !== "adult"))) {
+    ctx.addIssue({ code: "custom", path: ["clientCategory"], message: "Kategori usia tidak sesuai tanggal lahir" });
+  }
+  if (data.clientCategory === "child") {
+    for (const field of ["fatherName", "fatherOccupation", "fatherWhatsapp", "motherName", "motherOccupation", "motherWhatsapp"] as const) {
+      if (!data[field].trim()) ctx.addIssue({ code: "custom", path: [field], message: "Data orang tua wajib diisi" });
+    }
+    if (!data.childConcern.trim()) ctx.addIssue({ code: "custom", path: ["childConcern"], message: "Keluhan awal wajib diisi" });
+  } else {
+    if (!data.maritalStatus) ctx.addIssue({ code: "custom", path: ["maritalStatus"], message: "Status pernikahan wajib diisi" });
+    if (!data.adultConcern.trim()) ctx.addIssue({ code: "custom", path: ["adultConcern"], message: "Keluhan awal wajib diisi" });
+  }
 });
 
 const psychologyTestToolSchema = z.object({
@@ -8163,6 +8248,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/onsite-assessments', async (_req, res) => {
     try { const result = await pool.query(`${onsiteAssessmentSelect} WHERE deleted_at IS NULL AND is_active=true ORDER BY sort_order,id`); return res.json(result.rows); }
     catch (error) { console.error('Error fetching onsite assessments:', error); return res.status(500).json({ message: 'Gagal memuat katalog Asesmen Onsite' }); }
+  });
+  app.post('/api/onsite-assessment-registrations', async (req, res) => {
+    const parsed = onsiteAssessmentRegistrationSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: 'Data pendaftaran tidak lengkap atau tidak valid', errors: parsed.error.flatten() });
+    const data = parsed.data;
+    const actualAge = calculateAgeAtDate(data.birthDate, getJakartaDateString());
+    if (actualAge === null) return res.status(400).json({ message: 'Tanggal lahir tidak valid' });
+    const { signature, age: _submittedAge, ...formData } = data;
+    const storedData = { ...formData, age: actualAge };
+    try {
+      const result = await pool.query(
+        `INSERT INTO onsite_assessment_registrations (full_name,client_category,email,whatsapp,form_data,signature_data)
+         VALUES ($1,$2,$3,$4,$5::jsonb,$6) RETURNING id,created_at AS "createdAt"`,
+        [data.fullName, data.clientCategory, data.email, data.whatsapp, JSON.stringify(storedData), signature],
+      );
+      return res.status(201).json({ success: true, ...result.rows[0] });
+    } catch (error) {
+      console.error('Error saving onsite assessment registration:', error);
+      return res.status(500).json({ message: 'Pendaftaran gagal disimpan. Silakan coba kembali.' });
+    }
+  });
+  app.get('/api/admin/onsite-assessment-registrations', isAuthenticated, async (req: any, res) => {
+    if (req.user?.role !== 'admin' && req.user?.role !== 'psychologist') return res.status(403).json({ message: 'Akses hanya untuk admin dan psikolog.' });
+    try {
+      const result = await pool.query(`SELECT id,full_name AS "fullName",client_category AS "clientCategory",email,whatsapp,
+        form_data AS "formData",signature_data AS "signatureData",created_at AS "createdAt"
+        FROM onsite_assessment_registrations ORDER BY created_at DESC,id DESC`);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json(result.rows);
+    } catch (error) {
+      console.error('Error fetching onsite assessment registrations:', error);
+      return res.status(500).json({ message: 'Gagal memuat pendaftaran asesmen onsite' });
+    }
   });
   app.get('/api/admin/onsite-assessments', isAuthenticated, isAdmin, async (_req, res) => {
     try { const result = await pool.query(`${onsiteAssessmentSelect} WHERE deleted_at IS NULL ORDER BY sort_order,id`); return res.json(result.rows); }

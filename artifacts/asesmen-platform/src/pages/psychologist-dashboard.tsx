@@ -485,10 +485,14 @@ export default function PsychologistDashboard({ mode = "psychologist" }: { mode?
                 : user.psychologistProfileName || `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim()}
             </p>
           </div>
-          <Button variant="outline" onClick={logout}>
-            <LogOut className="w-4 h-4 mr-2" />
-            Logout
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setLocation("/admin/onsite-registrations")}>
+              <FileText className="w-4 h-4 mr-2" />Pendaftaran Asesmen Onsite
+            </Button>
+            <Button variant="outline" onClick={logout}>
+              <LogOut className="w-4 h-4 mr-2" />Logout
+            </Button>
+          </div>
         </div>
 
         <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-neutral-600"><Button variant="outline" size="sm" onClick={() => refetchBookings()}>Perbarui booking</Button>{dataUpdatedAt > 0 && <span>Terakhir diperbarui: {formatDisplayDateTime(new Date(dataUpdatedAt))}</span>}</div>
