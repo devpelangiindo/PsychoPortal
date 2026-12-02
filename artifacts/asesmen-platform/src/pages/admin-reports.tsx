@@ -24,6 +24,8 @@ interface ReportData {
     type: string;
     name: string;
     count: number;
+    completedCount: number;
+    inProgressCount: number;
   }[];
 }
 

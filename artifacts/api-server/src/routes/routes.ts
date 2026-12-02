@@ -4003,6 +4003,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching user:", error);
       res.status(401).json({ message: "Unauthorized" });
     }
+
+    return;
   });
 
   app.get('/api/psychologist/bookings', isAuthenticated, async (req: any, res) => {
@@ -4031,6 +4033,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching psychologist bookings:", error);
       res.status(500).json({ message: "Failed to fetch psychologist bookings" });
     }
+
+    return;
   });
 
   app.get('/api/psychologist/availability', isAuthenticated, async (req: any, res) => {
@@ -4059,6 +4063,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching psychologist availability:", error);
       res.status(500).json({ message: "Failed to fetch psychologist availability" });
     }
+
+    return;
   });
 
   app.put('/api/psychologist/availability', isAuthenticated, async (req: any, res) => {
@@ -4094,6 +4100,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error updating psychologist availability:", error);
       res.status(500).json({ message: "Failed to update psychologist availability" });
     }
+
+    return;
   });
 
   app.get('/api/psychologist/schedule-slots', isAuthenticated, async (req: any, res) => {
@@ -4128,6 +4136,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching psychologist schedule slots:", error);
       res.status(500).json({ message: "Failed to fetch psychologist schedule slots" });
     }
+
+    return;
   });
 
   app.put('/api/psychologist/schedule-slots', isAuthenticated, async (req: any, res) => {
@@ -4194,6 +4204,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error updating psychologist schedule slots:", error);
       res.status(500).json({ message: "Failed to update psychologist schedule slots" });
     }
+
+    return;
   });
 
   app.get('/api/psychologist/reports', isAuthenticated, async (req: any, res) => {
@@ -4209,6 +4221,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching psychologist reports:", error);
       res.status(500).json({ message: "Failed to fetch psychologist reports" });
     }
+
+    return;
   });
 
   app.patch('/api/psychologist/bookings/:id/schedule', isAuthenticated, async (req: any, res) => {
@@ -4237,7 +4251,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const data = bookingScheduleUpdateSchema.parse(req.body);
-      if (!(await isPsychologistAvailable(booking.psychologistName, data.preferredDate, data.preferredTime, data.location, booking.id))) {
+      if (!booking.psychologistName || !(await isPsychologistAvailable(booking.psychologistName, data.preferredDate, data.preferredTime, data.location, booking.id))) {
         return res.status(400).json({ message: "Psikolog tidak tersedia pada hari dan jam yang dipilih, atau jadwal bertabrakan dengan booking lain yang sudah dibayar." });
       }
 
@@ -4272,6 +4286,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error updating psychologist schedule:", error);
       res.status(500).json({ message: "Failed to update psychologist schedule" });
     }
+
+    return;
   });
 
   app.patch('/api/psychologist/bookings/:id/meeting-link', isAuthenticated, async (req: any, res) => {
@@ -4308,6 +4324,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error updating meeting link:", error);
       res.status(500).json({ message: "Failed to update meeting link" });
     }
+
+    return;
   });
 
   app.patch('/api/psychologist/bookings/:id/report', isAuthenticated, async (req: any, res) => {
@@ -4385,6 +4403,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error updating psychologist report:", error);
       res.status(500).json({ message: "Failed to update psychologist report" });
     }
+
+    return;
   });
 
   // Custom Authentication Routes
@@ -4464,12 +4484,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
           message: "Data tidak valid", 
-          errors: error.errors 
+          errors: error.issues
         });
       }
       console.error("Registration error:", error);
       res.status(500).json({ message: "Gagal mendaftar akun" });
     }
+
+    return;
   });
 
   // Verify email with OTP
@@ -4520,12 +4542,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
           message: "Data tidak valid", 
-          errors: error.errors 
+          errors: error.issues
         });
       }
       console.error("Email verification error:", error);
       res.status(500).json({ message: "Gagal memverifikasi email" });
     }
+
+    return;
   });
 
   // Login user
@@ -4584,12 +4608,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
           message: "Data tidak valid", 
-          errors: error.errors 
+          errors: error.issues
         });
       }
       console.error("Login error:", error);
       res.status(500).json({ message: "Gagal login" });
     }
+
+    return;
   });
 
   app.post('/api/auth/forgot-password', async (req, res) => {
@@ -4623,11 +4649,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Kode reset password telah dikirim ke email Anda." });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Data tidak valid", errors: error.errors });
+        return res.status(400).json({ message: "Data tidak valid", errors: error.issues});
       }
       console.error("Forgot password error:", error);
       res.status(500).json({ message: "Gagal memproses reset password" });
     }
+
+    return;
   });
 
   app.post('/api/auth/reset-password', async (req, res) => {
@@ -4649,11 +4677,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Password berhasil direset. Silakan login dengan password baru." });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Data tidak valid", errors: error.errors });
+        return res.status(400).json({ message: "Data tidak valid", errors: error.issues});
       }
       console.error("Reset password error:", error);
       res.status(500).json({ message: "Gagal mereset password" });
     }
+
+    return;
   });
 
   // Resend OTP
@@ -4692,7 +4722,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         to: email,
         otp,
         purpose: 'email_verification',
-        firstName: user.firstName
+        firstName: user.firstName ?? undefined
       });
 
       if (!emailSent) {
@@ -4705,6 +4735,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Resend OTP error:", error);
       res.status(500).json({ message: "Gagal mengirim ulang OTP" });
     }
+
+    return;
   });
 
   // Logout (both GET and POST for compatibility)
@@ -4744,6 +4776,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching assessment:", error);
       res.status(500).json({ message: "Failed to fetch assessment" });
     }
+
+    return;
   });
 
   // Psychologist booking routes
@@ -4797,6 +4831,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching public psychologist availability:", error);
       res.status(500).json({ message: "Failed to fetch psychologist availability" });
     }
+
+    return;
   });
 
   app.get('/api/dass-screenings/eligibility', isAuthenticated, async (req: any, res) => {
@@ -5151,6 +5187,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error generating client counseling report PDF:", error);
       res.status(500).json({ message: "Failed to generate PDF" });
     }
+
+    return;
   });
 
   app.get('/api/bookings/:id/history-report.pdf', isAuthenticated, async (req: any, res) => {
@@ -5180,6 +5218,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error generating counseling history PDF:", error);
       res.status(500).json({ message: "Failed to generate PDF" });
     }
+
+    return;
   });
 
   app.post('/api/bookings', isAuthenticated, async (req: any, res) => {
@@ -5210,7 +5250,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         clientName: data.clientName,
         birthDate: data.birthDate,
         gender: data.gender,
-        age: data.age,
+        age: calculateAgeAtDate(data.birthDate, data.preferredDate) ?? data.age,
         email: data.email,
         whatsappNumber: data.whatsappNumber,
         mainConcern: data.mainConcern,
@@ -5332,6 +5372,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       res.status(500).json({ message: "Failed to create booking payment" });
     }
+
+    return;
   });
 
   app.post('/api/admin/manual-counseling-bookings', isAuthenticated, async (req: any, res) => {
@@ -5423,7 +5465,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           clientName: data.clientName,
           birthDate: data.birthDate,
           gender: data.gender,
-          age: data.age,
+          age: calculateAgeAtDate(data.birthDate, data.preferredDate) ?? data.age,
           email: data.email,
           whatsappNumber: data.whatsappNumber,
           mainConcern: data.mainConcern,
@@ -5509,6 +5551,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error creating order:", error);
       res.status(500).json({ message: "Failed to create order" });
     }
+
+    return;
   });
 
   app.get('/api/orders', isAuthenticated, async (req: any, res) => {
@@ -5543,6 +5587,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching order:", error);
       res.status(500).json({ message: "Failed to fetch order" });
     }
+
+    return;
   });
 
   // Payment routes - Enhanced with proper Midtrans integration
@@ -5703,6 +5749,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       res.status(500).json({ message: "Failed to create payment" });
     }
+
+    return;
   });
 
   // Direct access for free assessments or admin bypass (no payment required)
@@ -5776,6 +5824,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error creating direct access:", error);
       res.status(500).json({ message: "Gagal membuat akses" });
     }
+
+    return;
   });
 
   // User assessment routes
@@ -5808,6 +5858,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching user assessment:", error);
       res.status(500).json({ message: "Failed to fetch user assessment" });
     }
+
+    return;
   });
 
   // Get user assessment by user assessment ID (for continuing assessment)
@@ -5828,6 +5880,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching user assessment:", error);
       res.status(500).json({ message: "Failed to fetch user assessment" });
     }
+
+    return;
   });
 
   app.get('/api/user-assessments/result/:userAssessmentId', isAuthenticated, async (req: any, res) => {
@@ -5847,6 +5901,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching user assessment result:", error);
       res.status(500).json({ message: "Failed to fetch assessment result" });
     }
+
+    return;
   });
 
   app.post('/api/user-assessments/:id/start', isAuthenticated, async (req: any, res) => {
@@ -5894,6 +5950,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error saving assessment progress:", error);
       res.status(500).json({ message: "Failed to save progress" });
     }
+
+    return;
   });
 
   app.post('/api/user-assessments/:id/complete', isAuthenticated, async (req: any, res) => {
@@ -5957,6 +6015,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error completing assessment:", error);
       res.status(500).json({ message: "Failed to complete assessment" });
     }
+
+    return;
   });
 
   // PDF download endpoint
@@ -5983,6 +6043,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error generating PDF:", error);
       res.status(500).json({ message: "Failed to generate PDF" });
     }
+
+    return;
   });
 
   // Share results endpoint
@@ -6013,6 +6075,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error creating share link:", error);
       res.status(500).json({ message: "Failed to create share link" });
     }
+
+    return;
   });
 
   // Admin middleware
@@ -7224,6 +7288,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error fetching digital product:', error);
       res.status(500).json({ message: 'Gagal memuat produk digital' });
     }
+
+    return;
   });
 
   app.get('/api/digital-products/images/:imageId', async (req, res) => {
@@ -7240,6 +7306,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error fetching digital product image:', error);
       res.status(500).end();
     }
+
+    return;
   });
 
   app.post('/api/digital-products/orders', isAuthenticated, async (req: any, res) => {
@@ -7292,6 +7360,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } finally {
       client.release();
     }
+
+    return;
   });
 
   app.get('/api/digital-products/purchases/me', isAuthenticated, async (req: any, res) => {
@@ -7351,6 +7421,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error downloading digital product:', error);
       res.status(500).json({ message: 'Gagal mengunduh produk digital' });
     }
+
+    return;
   });
 
   app.get('/api/digital-products/purchases/:productId/link', isAuthenticated, async (req: any, res) => {
@@ -7368,6 +7440,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error opening digital product link:', error);
       res.status(500).json({ message: 'Gagal membuka link produk digital' });
     }
+
+    return;
   });
 
   app.get('/api/admin/digital-products', isAuthenticated, canManageDigitalProducts, async (req, res) => {
@@ -7432,6 +7506,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error creating digital product:', error);
       res.status(500).json({ message: 'Gagal menambahkan produk digital' });
     }
+
+    return;
   });
 
   app.put('/api/admin/digital-products/:productId', isAuthenticated, canManageDigitalProducts, async (req, res) => {
@@ -7452,6 +7528,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error updating digital product:', error);
       res.status(500).json({ message: 'Gagal memperbarui produk digital' });
     }
+
+    return;
   });
 
   app.delete('/api/admin/digital-products/:productId', isAuthenticated, canManageDigitalProducts, async (req, res) => {
@@ -7466,6 +7544,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error deleting digital product:', error);
       res.status(500).json({ message: 'Gagal menghapus produk digital' });
     }
+
+    return;
   });
 
   app.post('/api/admin/digital-products/:productId/images', isAuthenticated, canManageDigitalProducts,
@@ -7482,12 +7562,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Error uploading digital product image:', error);
         res.status(500).json({ message: 'Gagal mengunggah gambar' });
       }
+
+      return;
     });
 
   app.delete('/api/admin/digital-products/:productId/images/:imageId', isAuthenticated, canManageDigitalProducts, async (req, res) => {
     const result = await pool.query(`DELETE FROM digital_product_images WHERE id = $1 AND product_id = $2 RETURNING id`, [Number(req.params.imageId), Number(req.params.productId)]);
     if (!result.rowCount) return res.status(404).json({ message: 'Gambar tidak ditemukan' });
     res.json({ message: 'Gambar dihapus' });
+
+    return;
   });
 
   app.put('/api/admin/digital-products/:productId/images/:imageId/focus', isAuthenticated, canManageDigitalProducts, async (req, res) => {
@@ -7574,6 +7658,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Error uploading digital product file:', error);
         res.status(500).json({ message: 'Gagal mengunggah file produk' });
       }
+
+      return;
     });
 
   app.delete('/api/admin/digital-products/:productId/file', isAuthenticated, canManageDigitalProducts, async (req, res) => {
@@ -7616,12 +7702,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.setHeader('Content-Type', result.rows[0].mime_type);
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.send(result.rows[0].image_data);
+
+    return;
   });
 
   app.get('/api/physical-products/:slug', async (req, res) => {
     const result = await pool.query(`${physicalProductSelect()} WHERE p.slug = $1 AND p.is_active = true GROUP BY p.id LIMIT 1`, [req.params.slug]);
     if (!result.rowCount) return res.status(404).json({ message: 'Produk fisik tidak ditemukan' });
     res.json(result.rows[0]);
+
+    return;
   });
 
   app.post('/api/physical-products/orders', isAuthenticated, async (req: any, res) => {
@@ -7671,6 +7761,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error creating physical product order:', error);
       res.status(error?.status || 500).json({ message: error?.message || 'Gagal membuat pesanan produk fisik' });
     } finally { client.release(); }
+
+    return;
   });
 
   app.get('/api/physical-products/orders/me', isAuthenticated, async (req: any, res) => {
@@ -7718,6 +7810,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         [slug,d.name,d.shortDescription,d.description,sanitizeRichText(d.descriptionHtml),d.sku,d.price,d.promoPrice,d.stock,d.lowStockThreshold,d.weightGrams,d.shippingFee,d.isActive,req.user.claims.sub]);
       res.status(201).json(result.rows[0]);
     } catch(error:any){ if(error?.code==='23505')return res.status(409).json({message:'Slug atau SKU sudah digunakan'}); res.status(500).json({message:'Gagal menambahkan produk fisik'}); }
+
+    return;
   });
 
   app.put('/api/admin/physical-products/:productId', isAuthenticated, canManageDigitalProducts, async (req,res) => {
@@ -7730,11 +7824,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
        WHERE id=$14 RETURNING id,slug`,[slug,d.name,d.shortDescription,d.description,sanitizeRichText(d.descriptionHtml),d.sku,d.price,d.promoPrice,d.stock,d.lowStockThreshold,d.weightGrams,d.shippingFee,d.isActive,Number(req.params.productId)]);
       if(!result.rowCount)return res.status(404).json({message:'Produk tidak ditemukan'}); res.json(result.rows[0]);
     } catch(error:any){if(error?.code==='23505')return res.status(409).json({message:'Slug atau SKU sudah digunakan'});res.status(500).json({message:'Gagal memperbarui produk fisik'});}
+
+    return;
   });
 
   app.delete('/api/admin/physical-products/:productId',isAuthenticated,canManageDigitalProducts,async(req,res)=>{
     const result=await pool.query(`UPDATE physical_products SET is_active=false,updated_at=now() WHERE id=$1 RETURNING id`,[Number(req.params.productId)]);
     if(!result.rowCount)return res.status(404).json({message:'Produk tidak ditemukan'});res.json({message:'Produk dinonaktifkan'});
+
+    return;
   });
 
   app.post('/api/admin/physical-products/:productId/images',isAuthenticated,canManageDigitalProducts,
@@ -7746,15 +7844,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
        SELECT id,$2,$3,$4,COALESCE((SELECT max(sort_order)+1 FROM physical_product_images WHERE product_id=$1),0) FROM physical_products WHERE id=$1 RETURNING id`,
        [Number(req.params.productId),req.body,decodeURIComponent(String(req.headers['x-file-name']||'gambar-produk')),req.headers['content-type']]);
       if(!result.rowCount)return res.status(404).json({message:'Produk tidak ditemukan'});res.status(201).json(result.rows[0]);
+
+      return;
     });
   app.delete('/api/admin/physical-products/:productId/images/:imageId',isAuthenticated,canManageDigitalProducts,async(req,res)=>{
     const result=await pool.query(`DELETE FROM physical_product_images WHERE id=$1 AND product_id=$2 RETURNING id`,[Number(req.params.imageId),Number(req.params.productId)]);
     if(!result.rowCount)return res.status(404).json({message:'Gambar tidak ditemukan'});res.json({message:'Gambar dihapus'});
+
+    return;
   });
   app.put('/api/admin/physical-products/:productId/images/:imageId/focus',isAuthenticated,canManageDigitalProducts,async(req,res)=>{
     const parsed=digitalProductImageFocusSchema.safeParse(req.body);if(!parsed.success)return res.status(400).json({message:'Posisi fokus tidak valid'});
     const result=await pool.query(`UPDATE physical_product_images SET focus_x=$1,focus_y=$2 WHERE id=$3 AND product_id=$4 RETURNING id`,[parsed.data.focusX,parsed.data.focusY,Number(req.params.imageId),Number(req.params.productId)]);
     if(!result.rowCount)return res.status(404).json({message:'Gambar tidak ditemukan'});res.json(result.rows[0]);
+
+    return;
   });
 
   app.post('/api/admin/physical-products/:productId/media',isAuthenticated,canManageDigitalProducts,async(req,res)=>{
@@ -7764,16 +7868,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const d=parsed.data;const result=await pool.query(`INSERT INTO physical_product_external_media(product_id,title,url,media_type,platform,sort_order,is_active)
      SELECT id,$2,$3,$4,$5,$6,$7 FROM physical_products WHERE id=$1 RETURNING id`,[productId,d.title,d.url,d.mediaType,getSocialMediaPlatform(d.url),d.sortOrder,d.isActive]);
     if(!result.rowCount)return res.status(404).json({message:'Produk tidak ditemukan'});res.status(201).json(result.rows[0]);
+
+    return;
   });
   app.put('/api/admin/physical-products/:productId/media/:mediaId',isAuthenticated,canManageDigitalProducts,async(req,res)=>{
     const parsed=digitalProductExternalMediaSchema.safeParse(req.body);if(!parsed.success)return res.status(400).json({message:'Data media tidak valid'});const d=parsed.data;
     const result=await pool.query(`UPDATE physical_product_external_media SET title=$1,url=$2,media_type=$3,platform=$4,sort_order=$5,is_active=$6,updated_at=now()
      WHERE id=$7 AND product_id=$8 RETURNING id`,[d.title,d.url,d.mediaType,getSocialMediaPlatform(d.url),d.sortOrder,d.isActive,Number(req.params.mediaId),Number(req.params.productId)]);
     if(!result.rowCount)return res.status(404).json({message:'Media tidak ditemukan'});res.json(result.rows[0]);
+
+    return;
   });
   app.delete('/api/admin/physical-products/:productId/media/:mediaId',isAuthenticated,canManageDigitalProducts,async(req,res)=>{
     const result=await pool.query(`DELETE FROM physical_product_external_media WHERE id=$1 AND product_id=$2 RETURNING id`,[Number(req.params.mediaId),Number(req.params.productId)]);
     if(!result.rowCount)return res.status(404).json({message:'Media tidak ditemukan'});res.json({message:'Media dihapus'});
+
+    return;
   });
 
   app.put('/api/admin/physical-product-orders/:orderId/fulfillment',isAuthenticated,canManageDigitalProducts,async(req,res)=>{
@@ -7784,6 +7894,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       FROM orders order_data WHERE shipping.order_id=$5 AND order_data.id=shipping.order_id
       AND (order_data.payment_status='paid' OR $1='cancelled') RETURNING shipping.order_id`,[d.fulfillmentStatus,d.courier,d.trackingNumber,d.trackingUrl,orderId]);
     if(!result.rowCount)return res.status(409).json({message:'Pesanan belum lunas atau tidak ditemukan'});res.json({message:'Status pengiriman diperbarui'});
+
+    return;
   });
 
   const courseSelect = `
@@ -8926,6 +9038,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${String(result.rows[0].instructions_file_name || 'ketentuan-pengerjaan.pdf').replace(/["\r\n]/g, '')}"`);
     res.send(result.rows[0].instructions_pdf);
+
+    return;
   });
 
   app.get('/api/external-assessments/:orderId/:assessmentId/result.pdf', isAuthenticated, async (req: any, res) => {
@@ -8938,6 +9052,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.setHeader('Content-Type', result.rows[0].mime_type || 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${String(result.rows[0].file_name).replace(/["\r\n]/g, '')}"`);
     res.send(result.rows[0].file_data);
+
+    return;
   });
 
   app.get('/api/psychologist/online-assessment-results', isAuthenticated, async (req: any, res) => {
@@ -9155,6 +9271,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const order of waitingOrders.rows) await allocateExternalAssessmentCodes(order.id);
     }
     res.json({ added, duplicates: codes.length - added });
+
+    return;
   });
 
   app.put('/api/admin/external-assessments/:assessmentId/codes/:codeId', isAuthenticated, canManageExternalAssessments, async (req: any, res) => {
@@ -9236,6 +9354,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       [Number(req.params.assessmentId), parsed.data.websiteName || null, parsed.data.websiteUrl || null, parsed.data.workHours, parsed.data.resultEtaText],
     );
     res.json({ message: 'Konfigurasi tersimpan' });
+
+    return;
   });
 
   app.put('/api/admin/external-assessments/:assessmentId/instructions.pdf', isAuthenticated, canManageExternalAssessments, express.raw({ type: 'application/pdf', limit: '10mb' }), async (req: any, res) => {
@@ -9263,6 +9383,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     res.setHeader('Cache-Control', 'no-store');
     res.json({ message: 'PDF ketentuan berhasil diunggah', ...updated.rows[0] });
+
+    return;
   });
 
   app.put('/api/admin/external-assessments/orders/:orderId/:assessmentId/result.pdf', isAuthenticated, canManageExternalAssessments, express.raw({ type: 'application/pdf', limit: '10mb' }), async (req: any, res) => {
@@ -9286,6 +9408,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       [orderId, assessmentId, req.body, fileName, req.user.claims.sub],
     );
     res.json({ message: 'Hasil asesmen berhasil diunggah' });
+
+    return;
   });
 
   // Admin login route
@@ -9331,12 +9455,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
           message: "Data tidak valid", 
-          errors: error.errors 
+          errors: error.issues
         });
       }
       console.error("Admin login error:", error);
       res.status(500).json({ message: "Gagal login admin" });
     }
+
+    return;
   });
 
   // Admin dashboard stats
@@ -9395,12 +9521,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
           message: "Data tidak valid", 
-          errors: error.errors 
+          errors: error.issues
         });
       }
       console.error("Error updating user:", error);
       res.status(500).json({ message: "Failed to update user" });
     }
+
+    return;
   });
 
   // Reset user password
@@ -9416,12 +9544,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
           message: "Data tidak valid", 
-          errors: error.errors 
+          errors: error.issues
         });
       }
       console.error("Error resetting password:", error);
       res.status(500).json({ message: "Failed to reset password" });
     }
+
+    return;
   });
 
   app.post('/api/admin/psychologists', isAuthenticated, isAdmin, async (req, res) => {
@@ -9456,6 +9586,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error creating psychologist:", error);
       res.status(500).json({ message: "Failed to create psychologist" });
     }
+
+    return;
   });
 
   app.delete('/api/admin/users/:userId', isAuthenticated, isAdmin, async (req: any, res) => {
@@ -9475,6 +9607,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error deleting user:", error);
       res.status(500).json({ message: "Failed to delete user" });
     }
+
+    return;
   });
 
   // Admin assessment management
@@ -9504,6 +9638,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching assessment result:", error);
       res.status(500).json({ message: "Failed to fetch assessment result" });
     }
+
+    return;
   });
 
   // Admin download PDF for specific assessment
@@ -9527,6 +9663,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error generating admin PDF:", error);
       res.status(500).json({ message: "Failed to generate PDF" });
     }
+
+    return;
   });
 
   // Midtrans payment routes
@@ -9687,6 +9825,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error getting payment status:", error);
       res.status(500).json({ message: "Failed to get payment status" });
     }
+
+    return;
   });
 
   // Sync only the signed-in user's recent pending orders.
@@ -9717,12 +9857,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!response.ok) {
         return res.status(response.status).json({ message: 'Failed to fetch services from CMS' });
       }
-      const data = await response.json();
+      const data = await response.json() as Record<string, any>;
       res.json(data);
     } catch (error) {
       console.error('Error fetching CMS services:', error);
       res.status(500).json({ message: 'Failed to fetch services' });
     }
+
+    return;
   });
 
   app.get('/api/cms/services/:slug', async (req, res) => {
@@ -9734,7 +9876,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!response.ok) {
         return res.status(response.status).json({ message: 'Failed to fetch service from CMS' });
       }
-      const data = await response.json();
+      const data = await response.json() as Record<string, any>;
       if (!data.docs || data.docs.length === 0) {
         return res.status(404).json({ message: 'Service not found' });
       }
@@ -9743,6 +9885,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error fetching CMS service by slug:', error);
       res.status(500).json({ message: 'Failed to fetch service' });
     }
+
+    return;
   });
 
   app.get('/api/cms/posts', async (req, res) => {
@@ -9753,12 +9897,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!response.ok) {
         return res.status(response.status).json({ message: 'Failed to fetch posts from CMS' });
       }
-      const data = await response.json();
+      const data = await response.json() as Record<string, any>;
       res.json(data);
     } catch (error) {
       console.error('Error fetching CMS posts:', error);
       res.status(500).json({ message: 'Failed to fetch posts' });
     }
+
+    return;
   });
 
   app.get('/api/cms/posts/:slug', async (req, res) => {
@@ -9770,7 +9916,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!response.ok) {
         return res.status(response.status).json({ message: 'Failed to fetch post from CMS' });
       }
-      const data = await response.json();
+      const data = await response.json() as Record<string, any>;
       if (!data.docs || data.docs.length === 0) {
         return res.status(404).json({ message: 'Post not found' });
       }
@@ -9779,6 +9925,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error fetching CMS post by slug:', error);
       res.status(500).json({ message: 'Failed to fetch post' });
     }
+
+    return;
   });
 
   app.get('/api/cms/team-members', async (req, res) => {
@@ -9795,6 +9943,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error fetching CMS team members:', error);
       res.status(500).json({ message: 'Failed to fetch team members' });
     }
+
+    return;
   });
 
   app.get('/api/cms/team-members/:id', async (req, res) => {
@@ -9806,7 +9956,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!response.ok) {
         return res.status(404).json({ message: 'Team member not found' });
       }
-      const data = await response.json();
+      const data = await response.json() as Record<string, any>;
       if (!data.isActive) {
         return res.status(404).json({ message: 'Team member not found' });
       }
@@ -9815,6 +9965,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error fetching CMS team member:', error);
       res.status(500).json({ message: 'Failed to fetch team member' });
     }
+
+    return;
   });
 
   const httpServer = createServer(app);

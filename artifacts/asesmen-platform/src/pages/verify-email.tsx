@@ -22,7 +22,7 @@ export default function VerifyEmail() {
   const [canResend, setCanResend] = useState(true);
 
   const form = useForm<OtpVerificationRequest>({
-    resolver: zodResolver(otpVerificationSchema),
+    resolver: zodResolver(otpVerificationSchema as any),
     defaultValues: {
       email: "",
       otp: ""

@@ -1746,12 +1746,25 @@ function BookingDataDialogActions({ booking }: { booking: Booking }) {
   );
 }
 
+function calculateBookingAge(booking: Booking) {
+  if (booking.age !== null && booking.age !== undefined) return booking.age;
+  const birthDateValue = booking.birthDate || booking.childBirthDate;
+  if (!birthDateValue) return null;
+  const birthDate = new Date(`${birthDateValue.slice(0, 10)}T00:00:00`);
+  const referenceDate = new Date(`${(booking.preferredDate || "").slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(birthDate.getTime()) || Number.isNaN(referenceDate.getTime())) return null;
+  let age = referenceDate.getFullYear() - birthDate.getFullYear();
+  if (referenceDate.getMonth() < birthDate.getMonth() || (referenceDate.getMonth() === birthDate.getMonth() && referenceDate.getDate() < birthDate.getDate())) age -= 1;
+  return age >= 0 && age <= 120 ? age : null;
+}
+
 function formatBookingPersonalData(booking: Booking) {
+  const age = calculateBookingAge(booking);
   return [
     "Identitas Klien",
     `Nama klien: ${booking.clientName || "-"}`,
     `Tanggal lahir: ${booking.birthDate ? formatDisplayDate(booking.birthDate) : "-"}`,
-    `Usia: ${booking.age !== null && booking.age !== undefined ? `${booking.age} tahun` : "-"}`,
+    `Usia: ${age !== null ? `${age} tahun` : "-"}`,
     `Jenis kelamin: ${booking.gender === "male" ? "Laki-laki" : booking.gender === "female" ? "Perempuan" : "-"}`,
     `Email: ${booking.email || "-"}`,
     `No WA: ${booking.whatsappNumber || "-"}`,

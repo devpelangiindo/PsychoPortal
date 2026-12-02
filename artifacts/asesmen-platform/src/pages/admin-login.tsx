@@ -17,7 +17,7 @@ export default function AdminLogin() {
   const { toast } = useToast();
 
   const form = useForm<AdminLoginRequest>({
-    resolver: zodResolver(adminLoginSchema),
+    resolver: zodResolver(adminLoginSchema as any),
     defaultValues: {
       email: "",
       password: "",

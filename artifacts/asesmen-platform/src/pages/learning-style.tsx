@@ -272,7 +272,7 @@ export default function LearningStyle() {
   });
 
   // Enhanced auto-save with immediate reliability
-  const saveProgressDebounced = useRef<NodeJS.Timeout>();
+  const saveProgressDebounced = useRef<NodeJS.Timeout | undefined>(undefined);
   const autoSaveProgress = (data: any) => {
     if (saveProgressDebounced.current) {
       clearTimeout(saveProgressDebounced.current);

@@ -90,7 +90,7 @@ export default function AdminAssessmentResult() {
       { key: 'kinesthetic', name: 'Kinestetik', icon: Hand, color: 'bg-orange-500' },
     ];
 
-    const totalScore = Object.values(results.styleScores).reduce((sum: number, score: any) => sum + score, 0);
+    const totalScore = (Object.values(results.styleScores) as number[]).reduce((sum, score) => sum + score, 0);
 
     return (
       <div className="space-y-6">

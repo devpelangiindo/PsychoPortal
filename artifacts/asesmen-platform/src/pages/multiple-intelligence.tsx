@@ -447,7 +447,7 @@ export default function MultipleIntelligence() {
   const [isCreatingAccess, setIsCreatingAccess] = useState(false);
   const [hasTriedCreate, setHasTriedCreate] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const saveProgressDebounced = useRef<NodeJS.Timeout>();
+  const saveProgressDebounced = useRef<NodeJS.Timeout | undefined>(undefined);
 
   const { data: userAssessment, isLoading, error: userAssessmentError } = useQuery<UserAssessmentWithDetails>({
     queryKey: [`/api/user-assessments/by-id/${userAssessmentId}`],

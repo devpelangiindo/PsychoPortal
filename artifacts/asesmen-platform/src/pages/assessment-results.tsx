@@ -106,7 +106,7 @@ export default function AssessmentResults() {
     // Handle both old and new data structures for backward compatibility
     const styleScores = results.styleScores || results.scores || {};
     const primaryStyle = results.primaryStyle || results.dominantStyle || 'visual';
-    const total = Object.values(styleScores).reduce((sum: number, score: any) => sum + score, 0);
+    const total = (Object.values(styleScores) as number[]).reduce((sum, score) => sum + score, 0);
 
     const getStyleInfo = (style: string) => {
       switch (style) {

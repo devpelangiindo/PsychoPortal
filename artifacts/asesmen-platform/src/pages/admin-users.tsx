@@ -389,7 +389,7 @@ export default function AdminUsers() {
   });
 
   const editForm = useForm<UserUpdateRequest>({
-    resolver: zodResolver(userUpdateSchema),
+    resolver: zodResolver(userUpdateSchema as any),
     defaultValues: {
       firstName: "",
       lastName: "",

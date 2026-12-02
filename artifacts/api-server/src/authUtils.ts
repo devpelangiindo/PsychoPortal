@@ -20,7 +20,7 @@ export class AuthUtils {
     return jwt.sign(
       { userId, email, role, type: 'access' },
       this.JWT_SECRET,
-      { expiresIn: this.JWT_EXPIRES_IN }
+      { expiresIn: this.JWT_EXPIRES_IN as jwt.SignOptions["expiresIn"] }
     );
   }
 
@@ -28,7 +28,7 @@ export class AuthUtils {
     return jwt.sign(
       { userId, type: 'refresh' },
       this.JWT_SECRET,
-      { expiresIn: '30d' }
+      { expiresIn: '30d' as jwt.SignOptions["expiresIn"] }
     );
   }
 
@@ -101,7 +101,7 @@ export class AuthUtils {
   }
 
   // Generate session data for custom auth
-  static generateSessionData(user: { id: string; email: string; firstName?: string; lastName?: string }) {
+  static generateSessionData(user: { id: string; email: string; firstName?: string | null; lastName?: string | null }) {
     return {
       userId: user.id,
       email: user.email,

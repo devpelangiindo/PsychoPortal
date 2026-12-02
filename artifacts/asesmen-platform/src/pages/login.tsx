@@ -23,7 +23,7 @@ export default function Login() {
   const [userEmail, setUserEmail] = useState("");
 
   const form = useForm<LoginRequest>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(loginSchema as any),
     defaultValues: {
       email: "",
       password: ""
