@@ -1764,11 +1764,15 @@ function calculateBookingAge(booking: Booking) {
 
 function formatBookingPersonalData(booking: Booking) {
   const age = calculateBookingAge(booking);
+  const childAge = booking.consultationType === "child"
+    ? booking.concernHistory?.match(/(?:^|\n)Usia:\s*([^\n]+)/)?.[1]
+    : null;
+  const birthDate = booking.birthDate || booking.childBirthDate;
   return [
     "Identitas Klien",
     `Nama klien: ${booking.clientName || "-"}`,
-    `Tanggal lahir: ${booking.birthDate ? formatDisplayDate(booking.birthDate) : "-"}`,
-    `Usia: ${age !== null ? `${age} tahun` : "-"}`,
+    `Tanggal lahir: ${birthDate ? formatDisplayDate(birthDate) : "-"}`,
+    `Usia: ${childAge || (age !== null ? `${age} tahun` : "-")}`,
     `Jenis kelamin: ${booking.gender === "male" ? "Laki-laki" : booking.gender === "female" ? "Perempuan" : "-"}`,
     `Email: ${booking.email || "-"}`,
     `No WA: ${booking.whatsappNumber || "-"}`,

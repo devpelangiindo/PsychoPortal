@@ -118,8 +118,8 @@ type BookingForm = {
   guardianRelation: string;
   childName: string;
   childBirthDate: string;
+  childGender: string;
   pregnancyBirthNotes: string;
-  birthAgeMonths: string;
   birthWeightKg: string;
   birthLengthCm: string;
   previousDiagnosis: string;
@@ -321,6 +321,28 @@ function calculateAgeFromBirthDate(value: string) {
   return age >= 0 ? String(age) : "";
 }
 
+function calculateAgeYearsAndMonths(birthDateValue: string, referenceDateValue: string) {
+  const parseDate = (value: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return null;
+    const [, year, month, day] = match.map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null;
+  };
+  const birthDate = parseDate(birthDateValue);
+  const referenceDate = parseDate(referenceDateValue);
+  if (!birthDate || !referenceDate || birthDate > referenceDate) return null;
+  let months = (referenceDate.getUTCFullYear() - birthDate.getUTCFullYear()) * 12
+    + referenceDate.getUTCMonth() - birthDate.getUTCMonth();
+  if (referenceDate.getUTCDate() < birthDate.getUTCDate()) months -= 1;
+  if (months < 0) return null;
+  return { years: Math.floor(months / 12), months: months % 12 };
+}
+
+function formatAgeYearsAndMonths(age: ReturnType<typeof calculateAgeYearsAndMonths>) {
+  return age ? `${age.years} tahun ${age.months} bulan` : "";
+}
+
 function extractProfileValue(history: string, label: string, nextLabels: string[] = []) {
   const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const nextLabelPattern = nextLabels.length > 0
@@ -450,8 +472,8 @@ export default function Booking() {
     guardianRelation: "",
     childName: "",
     childBirthDate: "",
+    childGender: "",
     pregnancyBirthNotes: "",
-    birthAgeMonths: "",
     birthWeightKg: "",
     birthLengthCm: "",
     previousDiagnosis: "",
@@ -690,8 +712,8 @@ export default function Booking() {
           next.guardianRelation = "";
           next.childName = "";
           next.childBirthDate = "";
+          next.childGender = "";
           next.pregnancyBirthNotes = "";
-          next.birthAgeMonths = "";
           next.birthWeightKg = "";
           next.birthLengthCm = "";
           next.previousDiagnosis = "";
@@ -844,8 +866,11 @@ export default function Booking() {
         if (!form.fatherName || !form.motherName || !form.fatherOccupation || !form.motherOccupation || !form.fatherWhatsapp || !form.motherWhatsapp) {
           return "Lengkapi data ayah/wali, ibu, pekerjaan, dan nomor WhatsApp.";
         }
-        if (!form.childName || !form.pregnancyBirthNotes || !form.birthAgeMonths || !form.birthWeightKg || !form.birthLengthCm || !form.mainConcern) {
-          return "Lengkapi data anak, proses kelahiran, ukuran lahir, dan keluhan awal.";
+        if (!form.childName || !form.childBirthDate || !form.childGender || !form.pregnancyBirthNotes || !form.birthWeightKg || !form.birthLengthCm || !form.mainConcern) {
+          return "Lengkapi data anak (termasuk tanggal lahir dan jenis kelamin), proses kelahiran, ukuran lahir, dan keluhan awal.";
+        }
+        if (!calculateAgeYearsAndMonths(form.childBirthDate, getJakartaScheduleClock(new Date()).date)) {
+          return "Tanggal lahir anak tidak valid atau tidak boleh di masa depan.";
         }
         if (!/^[0-9]+$/.test(form.fatherWhatsapp) || !/^[0-9]+$/.test(form.motherWhatsapp) || (form.guardianWhatsapp && !/^[0-9]+$/.test(form.guardianWhatsapp))) {
           return "Nomor WhatsApp hanya boleh angka.";
@@ -1088,7 +1113,7 @@ export default function Booking() {
                 </CardHeader>
                 <CardContent>
                   {form.consultationType === "child" ? (
-                    <ChildClientForm form={form} updateField={updateField} />
+                    <ChildClientForm form={form} today={today} updateField={updateField} />
                   ) : (
                     <GeneralClientForm form={form} user={user} updateField={updateField} />
                   )}
@@ -1488,9 +1513,11 @@ function GeneralClientForm({
 
 function ChildClientForm({
   form,
+  today,
   updateField,
 }: {
   form: BookingForm;
+  today: string;
   updateField: (field: keyof BookingForm, value: string) => void;
 }) {
   return (
@@ -1537,8 +1564,18 @@ function ChildClientForm({
           <Field label="Nama anak">
             <Input value={form.childName} onChange={(event) => updateField("childName", event.target.value)} />
           </Field>
-          <Field label="Umur kelahiran (bulan)">
-            <Input inputMode="decimal" value={form.birthAgeMonths} onChange={(event) => updateField("birthAgeMonths", event.target.value)} />
+          <Field label="Tanggal lahir">
+            <Input type="date" max={today} value={form.childBirthDate} onChange={(event) => updateField("childBirthDate", event.target.value)} />
+          </Field>
+          <Field label="Jenis kelamin">
+            <select value={form.childGender} onChange={(event) => updateField("childGender", event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+              <option value="">Pilih jenis kelamin</option>
+              <option value="male">Laki-laki</option>
+              <option value="female">Perempuan</option>
+            </select>
+          </Field>
+          <Field label="Usia (otomatis dihitung)">
+            <Input readOnly value={formatAgeYearsAndMonths(calculateAgeYearsAndMonths(form.childBirthDate, today))} placeholder="Isi tanggal lahir untuk menghitung usia" />
           </Field>
           <Field label="Berat badan lahir (kilogram)">
             <Input inputMode="decimal" value={form.birthWeightKg} onChange={(event) => updateField("birthWeightKg", event.target.value)} />
@@ -1728,12 +1765,13 @@ function buildBookingPayload(form: BookingForm, user: any) {
     return {
       ...form,
       additionalPreferredTime: form.additionalPreferredTime || undefined,
-      gender: undefined,
       clientName: form.childName,
       birthDate: "",
+      gender: form.childGender,
+      age: calculateAgeYearsAndMonths(form.childBirthDate, getJakartaScheduleClock(new Date()).date)?.years,
       email: form.email || user?.email,
       whatsappNumber: parentWhatsapp,
-      childBirthDate: "",
+      childBirthDate: form.childBirthDate,
       concernHistory: [formatChildConcernHistory(form), formatConsentHistory(form)].join("\n\n"),
     };
   }
@@ -1764,6 +1802,7 @@ function formatGeneralConcernHistory(form: BookingForm) {
 }
 
 function formatChildConcernHistory(form: BookingForm) {
+  const age = formatAgeYearsAndMonths(calculateAgeYearsAndMonths(form.childBirthDate, getJakartaScheduleClock(new Date()).date));
   return [
     "Data Orang tua/wali",
     `Nama Ayah/wali: ${form.fatherName || "-"}`,
@@ -1779,8 +1818,10 @@ function formatChildConcernHistory(form: BookingForm) {
     "",
     "Data Anak",
     `Nama anak: ${form.childName || "-"}`,
+    `Tanggal lahir: ${form.childBirthDate || "-"}`,
+    `Jenis kelamin: ${form.childGender === "male" ? "Laki-laki" : form.childGender === "female" ? "Perempuan" : "-"}`,
+    `Usia: ${age || "-"}`,
     `Proses kelahiran/catatan kandungan: ${form.pregnancyBirthNotes || "-"}`,
-    `Umur kelahiran: ${form.birthAgeMonths || "-"} bulan`,
     `Berat badan lahir: ${form.birthWeightKg || "-"} kg`,
     `Panjang badan lahir: ${form.birthLengthCm || "-"} cm`,
   ].join("\n");

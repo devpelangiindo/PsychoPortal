@@ -1853,7 +1853,10 @@ const bookingRequestSchema = z.object({
   concernHistory: z.string().optional(),
   consultationType: z.enum(["child", "adult", "family"]),
   childName: z.string().optional(),
-  childBirthDate: z.string().optional(),
+  childBirthDate: z.preprocess(
+    (value) => value === "" ? undefined : value,
+    z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  ),
   previousDiagnosis: z.string().optional(),
   preferredDate: z.string().min(4),
   preferredTime: z.string().regex(TIME_SLOT_PATTERN, "Format waktu harus HH.MM - HH.MM"),
@@ -1867,6 +1870,18 @@ const bookingRequestSchema = z.object({
   if (data.consultationType === "child") {
     if (!data.childName?.trim()) {
       ctx.addIssue({ code: "custom", path: ["childName"], message: "Nama anak wajib diisi" });
+    }
+    if (!data.childBirthDate) {
+      ctx.addIssue({ code: "custom", path: ["childBirthDate"], message: "Tanggal lahir anak wajib diisi" });
+    } else {
+      const [year, month, day] = data.childBirthDate.split("-").map(Number);
+      const date = new Date(Date.UTC(year, month - 1, day));
+      if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day || data.childBirthDate > getJakartaDateString()) {
+        ctx.addIssue({ code: "custom", path: ["childBirthDate"], message: "Tanggal lahir anak tidak valid" });
+      }
+    }
+    if (!data.gender) {
+      ctx.addIssue({ code: "custom", path: ["gender"], message: "Jenis kelamin anak wajib diisi" });
     }
   } else if (!data.birthDate?.trim()) {
     ctx.addIssue({ code: "custom", path: ["birthDate"], message: "Tanggal lahir wajib diisi" });
@@ -2618,6 +2633,9 @@ export async function streamHistoryCounselingReportPdf(res: any, booking: any, p
   doc.moveDown(1.2);
   const birthDate = booking.birthDate || booking.childBirthDate;
   const age = booking.age ?? calculateAgeAtDate(birthDate, booking.preferredDate);
+  const childAge = booking.consultationType === "child"
+    ? extractConcernField(booking.concernHistory, "Usia")
+    : null;
   const gender = booking.gender === "male"
     ? "Laki-laki"
     : booking.gender === "female"
@@ -2625,7 +2643,7 @@ export async function streamHistoryCounselingReportPdf(res: any, booking: any, p
       : extractConcernField(booking.concernHistory, "Jenis kelamin") || "-";
   drawLabelValue(doc, "Nama Pasien / Klien", booking.clientName || "-", 135);
   drawLabelValue(doc, "No. Identitas", "-", 135);
-  drawLabelValue(doc, "Tanggal Lahir / Usia", `${formatDisplayDate(birthDate)}${age !== null ? ` / ${age} tahun` : ""}`, 135);
+  drawLabelValue(doc, "Tanggal Lahir / Usia", `${formatDisplayDate(birthDate)}${childAge ? ` / ${childAge}` : age !== null ? ` / ${age} tahun` : ""}`, 135);
   drawLabelValue(doc, "Jenis Kelamin", gender, 135);
   drawLabelValue(doc, "Tanggal Pemeriksaan", formatDisplayDate(booking.preferredDate), 135);
   drawLabelValue(doc, "Pemeriksa / Psikolog", booking.psychologistName || "-", 135);
@@ -5357,7 +5375,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         clientName: data.clientName,
         birthDate: data.birthDate,
         gender: data.gender,
-        age: calculateAgeAtDate(data.birthDate, data.preferredDate) ?? data.age,
+        age: calculateAgeAtDate(data.birthDate || data.childBirthDate, getJakartaDateString()) ?? data.age,
         email: data.email,
         whatsappNumber: data.whatsappNumber,
         mainConcern: data.mainConcern,
@@ -5572,7 +5590,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           clientName: data.clientName,
           birthDate: data.birthDate,
           gender: data.gender,
-          age: calculateAgeAtDate(data.birthDate, data.preferredDate) ?? data.age,
+          age: calculateAgeAtDate(data.birthDate || data.childBirthDate, getJakartaDateString()) ?? data.age,
           email: data.email,
           whatsappNumber: data.whatsappNumber,
           mainConcern: data.mainConcern,
