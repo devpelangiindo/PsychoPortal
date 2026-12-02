@@ -15,6 +15,7 @@ import Footer from "@/components/layout/footer";
 import AssessmentCard from "@/components/assessment-card";
 import type { UserAssessmentWithDetails, OrderWithItems as BaseOrderWithItems, Assessment } from "@shared/schema";
 import { formatDisplayDate, formatDisplayDateTime } from "@/lib/date-format";
+import { sanitizeReportHtml } from "@/lib/report-rich-text";
 import { BookingPaymentNotice, confirmedFinancialOrders, financialOrder, hasConfirmedPayment, needsPaymentReview, paymentMethodLabel, type PaymentOrder } from "@/components/booking-payment-state";
 
 type OrderWithItems = BaseOrderWithItems & PaymentOrder;
@@ -1160,7 +1161,7 @@ export default function Dashboard() {
                           Download PDF
                         </Button>
                       </div>
-                      <p className="text-sm text-neutral-700 whitespace-pre-wrap mt-4">{getClientReportText(booking)}</p>
+                      <ClientReportContent value={getClientReportText(booking)} />
                     </div>
                   ))}
                 </div>
@@ -1232,6 +1233,13 @@ export default function Dashboard() {
 
 function getClientReportText(booking: Booking) {
   return booking.clientReportNotes || booking.reportRecommendations || "";
+}
+
+function ClientReportContent({ value }: { value: string }) {
+  if (/<\/?(?:p|div|h[1-6]|ul|ol|li|strong|b|em|i|u|span|font|blockquote)\b/i.test(value)) {
+    return <div className="prose prose-sm mt-4 max-w-none text-neutral-700 [&_ol]:list-decimal [&_ul]:list-disc [&_li]:ml-5" dangerouslySetInnerHTML={{ __html: sanitizeReportHtml(value) }} />;
+  }
+  return <p className="mt-4 whitespace-pre-wrap text-sm text-neutral-700">{value}</p>;
 }
 
 async function downloadClientReportPdf(booking: Booking) {

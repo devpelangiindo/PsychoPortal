@@ -8,13 +8,14 @@ type Props = {
   value: string;
   trainingId?: number;
   enableImageUpload?: boolean;
+  disabled?: boolean;
   placeholder?: string;
   onChange: (html: string, plainText: string) => void;
 };
 
 const toolbarButton = "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-white text-gray-700 hover:bg-green-50 hover:text-green-800";
 
-export default function TrainingRichTextEditor({ value, trainingId, enableImageUpload = true, placeholder = "Tulis deskripsi lengkap pelatihan...", onChange }: Props) {
+export default function TrainingRichTextEditor({ value, trainingId, enableImageUpload = true, disabled = false, placeholder = "Tulis deskripsi lengkap pelatihan...", onChange }: Props) {
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRange = useRef<Range | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -37,7 +38,7 @@ export default function TrainingRichTextEditor({ value, trainingId, enableImageU
 
   const command = (name: string, commandValue?: string) => {
     const editor = editorRef.current;
-    if (!editor || !savedRange.current) return;
+    if (disabled || !editor || !savedRange.current) return;
     editor.focus({ preventScroll: true });
     if (!restoreSelection()) return;
     document.execCommand(name, false, commandValue);
@@ -97,29 +98,29 @@ export default function TrainingRichTextEditor({ value, trainingId, enableImageU
         rememberSelection();
         if ((event.target as HTMLElement).closest("button")) event.preventDefault();
       }}>
-        <button type="button" className={toolbarButton} title="Bold" onClick={() => command("bold")}><Bold size={17} /></button>
-        <button type="button" className={toolbarButton} title="Italic" onClick={() => command("italic")}><Italic size={17} /></button>
-        <button type="button" className={toolbarButton} title="Underline" onClick={() => command("underline")}><Underline size={17} /></button>
+        <button type="button" disabled={disabled} className={toolbarButton} title="Bold" onClick={() => command("bold")}><Bold size={17} /></button>
+        <button type="button" disabled={disabled} className={toolbarButton} title="Italic" onClick={() => command("italic")}><Italic size={17} /></button>
+        <button type="button" disabled={disabled} className={toolbarButton} title="Underline" onClick={() => command("underline")}><Underline size={17} /></button>
         <span className="mx-1 h-6 w-px bg-gray-300" />
-        <button type="button" className={toolbarButton} title="Rata kiri" onClick={() => command("justifyLeft")}><AlignLeft size={17} /></button>
-        <button type="button" className={toolbarButton} title="Rata tengah" onClick={() => command("justifyCenter")}><AlignCenter size={17} /></button>
-        <button type="button" className={toolbarButton} title="Rata kanan" onClick={() => command("justifyRight")}><AlignRight size={17} /></button>
-        <button type="button" className={toolbarButton} title="Bullet" onClick={() => command("insertUnorderedList")}><List size={17} /></button>
-        <button type="button" className={toolbarButton} title="Daftar angka" onClick={() => command("insertOrderedList")}><ListOrdered size={17} /></button>
-        <select aria-label="Format paragraf" className="h-9 rounded-md border bg-white px-2 text-sm" defaultValue="p" onChange={event => command("formatBlock", event.target.value)}>
+        <button type="button" disabled={disabled} className={toolbarButton} title="Rata kiri" onClick={() => command("justifyLeft")}><AlignLeft size={17} /></button>
+        <button type="button" disabled={disabled} className={toolbarButton} title="Rata tengah" onClick={() => command("justifyCenter")}><AlignCenter size={17} /></button>
+        <button type="button" disabled={disabled} className={toolbarButton} title="Rata kanan" onClick={() => command("justifyRight")}><AlignRight size={17} /></button>
+        <button type="button" disabled={disabled} className={toolbarButton} title="Bullet" onClick={() => command("insertUnorderedList")}><List size={17} /></button>
+        <button type="button" disabled={disabled} className={toolbarButton} title="Daftar angka" onClick={() => command("insertOrderedList")}><ListOrdered size={17} /></button>
+        <select disabled={disabled} aria-label="Format paragraf" className="h-9 rounded-md border bg-white px-2 text-sm" defaultValue="p" onChange={event => command("formatBlock", event.target.value)}>
           <option value="p">Paragraf</option><option value="h2">Judul</option><option value="h3">Subjudul</option><option value="blockquote">Kutipan</option>
         </select>
-        <select aria-label="Jenis font" className="h-9 rounded-md border bg-white px-2 text-sm" defaultValue="Arial" onChange={event => command("fontName", event.target.value)}>
+        <select disabled={disabled} aria-label="Jenis font" className="h-9 rounded-md border bg-white px-2 text-sm" defaultValue="Arial" onChange={event => command("fontName", event.target.value)}>
           <option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Trebuchet MS">Trebuchet</option><option value="Times New Roman">Times New Roman</option>
         </select>
-        <select aria-label="Ukuran font" className="h-9 rounded-md border bg-white px-2 text-sm" defaultValue="3" onChange={event => command("fontSize", event.target.value)}>
+        <select disabled={disabled} aria-label="Ukuran font" className="h-9 rounded-md border bg-white px-2 text-sm" defaultValue="3" onChange={event => command("fontSize", event.target.value)}>
           <option value="2">Kecil</option><option value="3">Normal</option><option value="4">Sedang</option><option value="5">Besar</option><option value="6">Sangat besar</option>
         </select>
-        <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border bg-white px-2 text-xs font-semibold text-gray-700" title="Warna teks">Warna<input type="color" className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" onChange={event => command("foreColor", event.target.value)} /></label>
-        <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border bg-white px-2 text-xs font-semibold text-gray-700" title="Warna highlight teks"><Highlighter size={15} />Sorot<input type="color" defaultValue="#fff59d" className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" onChange={event => command("hiliteColor", event.target.value)} /></label>
+        <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border bg-white px-2 text-xs font-semibold text-gray-700" title="Warna teks">Warna<input type="color" disabled={disabled} className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" onChange={event => command("foreColor", event.target.value)} /></label>
+        <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border bg-white px-2 text-xs font-semibold text-gray-700" title="Warna highlight teks"><Highlighter size={15} />Sorot<input type="color" disabled={disabled} defaultValue="#fff59d" className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" onChange={event => command("hiliteColor", event.target.value)} /></label>
         <span className="mx-1 h-6 w-px bg-gray-300" />
-        <button type="button" className={toolbarButton} title="Undo" onClick={() => command("undo")}><Undo2 size={17} /></button>
-        <button type="button" className={toolbarButton} title="Redo" onClick={() => command("redo")}><Redo2 size={17} /></button>
+        <button type="button" disabled={disabled} className={toolbarButton} title="Undo" onClick={() => command("undo")}><Undo2 size={17} /></button>
+        <button type="button" disabled={disabled} className={toolbarButton} title="Redo" onClick={() => command("redo")}><Redo2 size={17} /></button>
         {enableImageUpload && <label className={`inline-flex h-9 cursor-pointer items-center rounded-md border px-3 text-sm font-semibold ${trainingId ? "bg-green-700 text-white hover:bg-green-800" : "bg-gray-100 text-gray-400"}`} onMouseDown={rememberSelection}>
           <ImagePlus className="mr-1.5 h-4 w-4" />{uploading ? "Mengunggah..." : "Tambah Foto"}
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} className="hidden" onChange={event => { const file = event.target.files?.[0]; if (file) void uploadImage(file); event.target.value = ""; }} />
@@ -127,7 +128,7 @@ export default function TrainingRichTextEditor({ value, trainingId, enableImageU
       </div>
       <div
         ref={editorRef}
-        contentEditable
+        contentEditable={!disabled}
         suppressContentEditableWarning
         onInput={emitChange}
         onKeyUp={rememberSelection}

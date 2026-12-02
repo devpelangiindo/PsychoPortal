@@ -1955,8 +1955,8 @@ const adminCreatePsychologistSchema = z.object({
 const bookingReportSchema = z.object({
   meetingUrl: z.string().url("Link meeting tidak valid").optional().or(z.literal("")),
   sessionReport: z.string().max(5000).optional(),
-  reportRecommendations: z.string().max(5000).optional(),
-  clientReportNotes: z.string().max(5000).optional(),
+  reportRecommendations: z.string().max(30000).optional(),
+  clientReportNotes: z.string().max(30000).optional(),
   counselingHistoryNotes: z.string().max(5000).optional(),
   counselingSubjectiveNotes: z.string().max(5000).optional(),
   counselingObservations: z.array(z.string().max(100)).max(20).optional(),
@@ -2246,6 +2246,23 @@ function getClientReportText(booking: any) {
   return booking.clientReportNotes || booking.reportRecommendations || "";
 }
 
+function clientReportTextForPdf(value: string) {
+  return sanitizeRichText(value)
+    .replace(/<br\s*\/?\s*>/gi, "\n")
+    .replace(/<li\b[^>]*>/gi, "• ")
+    .replace(/<\/li>/gi, "\n")
+    .replace(/<\/(?:p|div|h[1-6]|blockquote|ul|ol)>/gi, "\n\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 function getHistoryReportText(booking: any) {
   return booking.counselingResultNotes || booking.counselingHistoryNotes || booking.sessionReport || "";
 }
@@ -2503,8 +2520,8 @@ export async function streamClientCounselingReportPdf(res: any, booking: any, ps
   drawLabelValue(doc, "Nama Klien", booking.clientName || "-");
   drawLabelValue(doc, "Nama Psikolog", booking.psychologistName || "-");
   doc.moveDown(0.5);
-  drawClinicalSection(doc, "CATATAN HASIL KONSELING", getClientReportText(booking), "#178253");
-  drawClinicalSection(doc, "REKOMENDASI (OPSIONAL)", booking.reportRecommendations || "-", "#315a29");
+  drawClinicalSection(doc, "CATATAN HASIL KONSELING", clientReportTextForPdf(getClientReportText(booking)), "#178253");
+  drawClinicalSection(doc, "REKOMENDASI (OPSIONAL)", clientReportTextForPdf(booking.reportRecommendations || "-"), "#315a29");
   await drawPsychologistSignature(doc, booking, psychologist);
   doc.end();
 }
@@ -4480,6 +4497,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const data = bookingReportSchema.parse(req.body);
+      const safeClientReportNotes = data.clientReportNotes !== undefined
+        ? sanitizeRichText(data.clientReportNotes).trim()
+        : undefined;
+      const safeReportRecommendations = data.reportRecommendations !== undefined
+        ? sanitizeRichText(data.reportRecommendations).trim()
+        : undefined;
       const isAdminSuper = user.role === "admin";
       const submitClientReport = Boolean(data.submitClientReport || data.submit);
       const submitHistoryReport = Boolean(data.submitHistoryReport || data.submit);
@@ -4490,7 +4513,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const nextClientReportText = data.clientReportNotes?.trim() || data.reportRecommendations?.trim() || "";
+      const nextClientReportText = clientReportTextForPdf(safeClientReportNotes || "")
+        || clientReportTextForPdf(safeReportRecommendations || "");
       if (submitClientReport && !nextClientReportText && !getClientReportText(booking)) {
         return res.status(400).json({
           message: "Laporan untuk klien wajib diisi sebelum diselesaikan.",
@@ -4509,8 +4533,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updatePsychologistBookingReport(booking.id, {
         meetingUrl: data.meetingUrl !== undefined ? data.meetingUrl || null : undefined,
         sessionReport: data.sessionReport !== undefined ? data.sessionReport?.trim() || null : undefined,
-        reportRecommendations: data.reportRecommendations !== undefined ? data.reportRecommendations?.trim() || null : undefined,
-        clientReportNotes: data.clientReportNotes !== undefined ? data.clientReportNotes?.trim() || null : undefined,
+        reportRecommendations: safeReportRecommendations !== undefined
+          ? clientReportTextForPdf(safeReportRecommendations) ? safeReportRecommendations : null
+          : undefined,
+        clientReportNotes: safeClientReportNotes !== undefined
+          ? clientReportTextForPdf(safeClientReportNotes) ? safeClientReportNotes : null
+          : undefined,
         counselingHistoryNotes: data.counselingHistoryNotes !== undefined ? data.counselingHistoryNotes?.trim() || null : undefined,
         counselingSubjectiveNotes: data.counselingSubjectiveNotes !== undefined ? data.counselingSubjectiveNotes?.trim() || null : undefined,
         counselingObservations: data.counselingObservations,

@@ -13,10 +13,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import TrainingRichTextEditor from "@/components/training-rich-text-editor";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, getAuthToken, queryClient } from "@/lib/queryClient";
 import { formatDisplayDate, formatDisplayDateTime } from "@/lib/date-format";
+import { reportEditorValue } from "@/lib/report-rich-text";
 import { BookingPaymentNotice, bookingPaymentLabel, financialOrder, hasConfirmedPayment, isOperationalBookingPaid, needsPaymentReview, paymentMethodLabel, type PaymentOrder } from "@/components/booking-payment-state";
 
 type Booking = {
@@ -1976,8 +1978,8 @@ function ReportEditor({
   onSaved: () => void;
 }) {
   const { toast } = useToast();
-  const [reportRecommendations, setReportRecommendations] = useState(booking.reportRecommendations ?? "");
-  const [clientReportNotes, setClientReportNotes] = useState(booking.clientReportNotes ?? booking.reportRecommendations ?? "");
+  const [reportRecommendations, setReportRecommendations] = useState(reportEditorValue(booking.reportRecommendations ?? ""));
+  const [clientReportNotes, setClientReportNotes] = useState(reportEditorValue(booking.clientReportNotes ?? booking.reportRecommendations ?? ""));
   const [counselingSubjectiveNotes, setCounselingSubjectiveNotes] = useState(booking.counselingSubjectiveNotes ?? booking.mainConcern ?? "");
   const [counselingObservations, setCounselingObservations] = useState<string[]>(booking.counselingObservations ?? []);
   const [counselingResultNotes, setCounselingResultNotes] = useState(booking.counselingResultNotes ?? booking.counselingHistoryNotes ?? booking.sessionReport ?? "");
@@ -1995,8 +1997,8 @@ function ReportEditor({
   );
 
   useEffect(() => {
-    setReportRecommendations(booking.reportRecommendations ?? "");
-    setClientReportNotes(booking.clientReportNotes ?? booking.reportRecommendations ?? "");
+    setReportRecommendations(reportEditorValue(booking.reportRecommendations ?? ""));
+    setClientReportNotes(reportEditorValue(booking.clientReportNotes ?? booking.reportRecommendations ?? ""));
     setCounselingSubjectiveNotes(booking.counselingSubjectiveNotes ?? booking.mainConcern ?? "");
     setCounselingObservations(booking.counselingObservations ?? []);
     setCounselingResultNotes(booking.counselingResultNotes ?? booking.counselingHistoryNotes ?? booking.sessionReport ?? "");
@@ -2098,23 +2100,21 @@ function ReportEditor({
           <Label>Laporan untuk Klien: Catatan Hasil Konseling / PR <span className="text-neutral-400">(opsional)</span></Label>
           <ViewReportPdfButton booking={booking} mode="client" />
         </div>
-        <Textarea
+        <TrainingRichTextEditor
           value={clientReportNotes}
-          onChange={(event) => setClientReportNotes(event.target.value)}
+          onChange={(html) => setClientReportNotes(html)}
           placeholder="Isi catatan hasil konseling atau PR yang akan dikirim ke dashboard klien."
-          rows={4}
+          enableImageUpload={false}
           disabled={clientReportLocked}
-          className="mt-2"
         />
         <div className="mt-3">
           <Label>Rekomendasi <span className="text-neutral-400">(opsional)</span></Label>
-          <Textarea
+          <TrainingRichTextEditor
             value={reportRecommendations}
-            onChange={(event) => setReportRecommendations(event.target.value)}
+            onChange={(html) => setReportRecommendations(html)}
             placeholder="Isi rekomendasi untuk klien bila diperlukan."
-            rows={3}
+            enableImageUpload={false}
             disabled={clientReportLocked}
-            className="mt-2"
           />
         </div>
         {clientReportLocked && (
