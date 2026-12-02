@@ -500,10 +500,16 @@ function PsychotherapyDetail({ category }: { category: TherapyCategory }) {
             </article>
           ))}
         </div>
-        <section className="mt-10 flex justify-center py-2" aria-label="Pendaftaran hipnoterapi">
-          <a href={`${getAsesmenPlatformHref().replace(/\/$/, "")}/psychotherapy/registration`} className="inline-flex items-center justify-center rounded-xl border border-emerald-300 bg-white px-8 py-4 text-base font-bold text-emerald-800 shadow-sm transition hover:border-emerald-600 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
-            Daftar Hipnoterapi
-          </a>
+        <section className="mt-4 border-t border-gray-200 py-8" aria-label="Pendaftaran hipnoterapi">
+          <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-white px-5 py-6 shadow-sm sm:flex-row sm:px-8">
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">Siap mendaftar Hipnoterapi?</h2>
+              <p className="mt-1 text-sm text-gray-600">Isi formulir pendaftaran Hipnoterapi tanpa perlu masuk ke akun.</p>
+            </div>
+            <a href={`${getAsesmenPlatformHref().replace(/\/$/, "")}/psychotherapy/registration`} className="inline-flex w-full shrink-0 items-center justify-center rounded-md bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 sm:w-auto">
+              Isi Formulir Pendaftaran
+            </a>
+          </div>
         </section>
         <section className="mt-10 flex flex-col items-start justify-between gap-6 rounded-3xl bg-gradient-to-r from-[#1B4332] to-[#2D6A4F] p-7 text-white sm:flex-row sm:items-center sm:p-9">
           <div>
